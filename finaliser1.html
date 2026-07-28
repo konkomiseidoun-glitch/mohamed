@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A message for you</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0d1117;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 1rem;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Fond avec motifs géométriques islamiques */
+    .bg-pattern {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      background:
+        /* Étoile à 8 branches centrale */
+        radial-gradient(circle at 15% 20%, rgba(70, 130, 180, 0.12) 0%, transparent 35%),
+        radial-gradient(circle at 85% 25%, rgba(70, 130, 180, 0.10) 0%, transparent 30%),
+        radial-gradient(circle at 50% 50%, rgba(70, 130, 180, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 25% 75%, rgba(70, 130, 180, 0.11) 0%, transparent 32%),
+        radial-gradient(circle at 75% 80%, rgba(70, 130, 180, 0.09) 0%, transparent 28%),
+        /* Motifs géométriques */
+        repeating-conic-gradient(rgba(70, 130, 180, 0.06) 0% 3%, transparent 3% 12%) 0 0 / 80px 80px,
+        repeating-linear-gradient(45deg, rgba(70, 130, 180, 0.03) 0px, rgba(70, 130, 180, 0.03) 1px, transparent 1px, transparent 40px),
+        repeating-linear-gradient(-45deg, rgba(70, 130, 180, 0.03) 0px, rgba(70, 130, 180, 0.03) 1px, transparent 1px, transparent 40px);
+      opacity: 0.8;
+    }
+
+    /* SVG des motifs islamiques en overlay */
+    .islamic-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.15;
+    }
+
+    .islamic-overlay svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Conteneur principal */
+    .chat {
+      width: 100%;
+      max-width: 450px;
+      background: rgba(13, 17, 23, 0.9);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-radius: 24px;
+      padding: 2rem 1.2rem;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(70, 130, 180, 0.15),
+        inset 0 0 30px rgba(70, 130, 180, 0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 85vh;
+      overflow-y: auto;
+      position: relative;
+      z-index: 2;
+      min-height: 400px;
+    }
+
+    .chat::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat::-webkit-scrollbar-thumb {
+      background: rgba(70, 130, 180, 0.2);
+      border-radius: 10px;
+    }
+
+    /* Message */
+    .message {
+      max-width: 82%;
+      padding: 0.9rem 1.3rem;
+      border-radius: 22px;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      color: #e0d5c5;
+      word-wrap: break-word;
+      letter-spacing: 0.02em;
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(40, 60, 90, 0.7) 0%, rgba(25, 40, 65, 0.7) 100%);
+      border-bottom-right-radius: 6px;
+      margin-left: auto;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(70, 130, 180, 0.2);
+      position: relative;
+      overflow: hidden;
+      min-height: 1.6em;
+    }
+
+    /* Effet de brillance subtile sur le message */
+    .message::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.04) 0%, transparent 60%);
+      pointer-events: none;
+      animation: shimmer 3s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(5%, 2%); }
+    }
+
+    /* Curseur clignotant de la machine à écrire */
+    .typing-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: rgba(200, 180, 150, 0.8);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.7s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Boutons */
+    .choices-wrapper {
+      display: flex;
+      gap: 0.8rem;
+      justify-content: center;
+      margin: 0.8rem 0;
+      flex-wrap: wrap;
+      position: relative;
+      min-height: 50px;
+      animation: fadeIn 0.5s 0.3s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-positive {
+      background: rgba(70, 130, 180, 0.1);
+      border: 1px solid rgba(70, 130, 180, 0.5);
+      color: #c8ddf0;
+      padding: 0.75rem 2.2rem;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      backdrop-filter: blur(10px);
+      letter-spacing: 0.02em;
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 0 20px rgba(70, 130, 180, 0.1);
+    }
+
+    .btn-positive:hover {
+      background: rgba(70, 130, 180, 0.22);
+      border-color: rgba(70, 130, 180, 0.8);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(70, 130, 180, 0.2);
+      color: #ffffff;
+    }
+
+    .btn-positive:active {
+      transform: scale(0.95);
+      transition: transform 0.1s;
+    }
+
+    .btn-negative {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(100, 100, 120, 0.3);
+      color: #6a6a7a;
+      padding: 0.6rem 1.5rem;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: all 0.12s ease-out;
+      backdrop-filter: blur(10px);
+      letter-spacing: 0.02em;
+      position: relative;
+      opacity: 0.65;
+      z-index: 1;
+    }
+
+    .btn-negative:hover {
+      opacity: 0.8;
+      border-color: rgba(120, 120, 140, 0.5);
+    }
+
+    .btn-negative.catchable {
+      background: rgba(70, 130, 180, 0.08);
+      border-color: rgba(70, 130, 180, 0.45);
+      color: #8ab4d8;
+      opacity: 0.9;
+      padding: 0.65rem 1.6rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      animation: pulseGlow 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(70, 130, 180, 0.2); }
+      50% { box-shadow: 0 0 15px 5px rgba(70, 130, 180, 0.15); }
+    }
+
+    /* Boutons finaux */
+    .final-buttons-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 0.8rem;
+      animation: fadeIn 0.7s 0.4s ease both;
+    }
+
+    .btn-final {
+      background: linear-gradient(135deg, rgba(50, 80, 120, 0.8) 0%, rgba(30, 55, 90, 0.8) 100%);
+      border: 1px solid rgba(70, 130, 180, 0.4);
+      color: #d0e4f5;
+      padding: 0.85rem 2.2rem;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      text-decoration: none;
+      display: inline-block;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 15px rgba(70, 130, 180, 0.1);
+    }
+
+    .btn-final:hover {
+      background: linear-gradient(135deg, rgba(60, 95, 140, 0.9) 0%, rgba(40, 70, 110, 0.9) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5), 0 0 25px rgba(70, 130, 180, 0.25);
+      color: #ffffff;
+    }
+
+    /* Message de sortie */
+    .exit-message {
+      text-align: center;
+      animation: fadeIn 1s ease both;
+      padding: 2rem 1rem;
+    }
+
+    .exit-message .icon {
+      font-size: 2.8rem;
+      margin-bottom: 1rem;
+      animation: float 2s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .exit-message .text {
+      color: #90b8d8;
+      font-size: 1rem;
+      line-height: 1.8;
+      letter-spacing: 0.03em;
+    }
+
+    /* Particules de fond */
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatUp 6s linear infinite;
+      opacity: 0;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fond avec motifs géométriques islamiques -->
+  <div class="bg-pattern"></div>
+  <div class="islamic-overlay">
+    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="star8" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
+          <!-- Étoile à 8 branches (motif islamique classique) -->
+          <polygon points="100,10 110,50 150,60 115,85 125,125 100,105 75,125 85,85 50,60 90,50"
+                   fill="none" stroke="rgba(70,130,180,0.4)" stroke-width="1" />
+          <polygon points="100,30 107,55 132,62 112,78 117,103 100,93 83,103 88,78 68,62 93,55"
+                   fill="none" stroke="rgba(70,130,180,0.25)" stroke-width="0.6" />
+          <!-- Cercles concentriques -->
+          <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(70,130,180,0.15)" stroke-width="0.5"/>
+          <circle cx="100" cy="100" r="45" fill="none" stroke="rgba(70,130,180,0.2)" stroke-width="0.5"/>
+          <!-- Lignes diagonales -->
+          <line x1="30" y1="30" x2="170" y2="170" stroke="rgba(70,130,180,0.1)" stroke-width="0.3"/>
+          <line x1="170" y1="30" x2="30" y2="170" stroke="rgba(70,130,180,0.1)" stroke-width="0.3"/>
+        </pattern>
+        <pattern id="arabesque" x="0" y="0" width="300" height="300" patternUnits="userSpaceOnUse">
+          <path d="M150,20 Q180,80 150,150 Q120,220 150,280" fill="none" stroke="rgba(70,130,180,0.12)" stroke-width="0.7"/>
+          <path d="M20,150 Q80,120 150,150 Q220,180 280,150" fill="none" stroke="rgba(70,130,180,0.12)" stroke-width="0.7"/>
+          <circle cx="150" cy="150" r="90" fill="none" stroke="rgba(70,130,180,0.08)" stroke-width="0.5"/>
+          <circle cx="150" cy="150" r="60" fill="none" stroke="rgba(70,130,180,0.06)" stroke-width="0.5"/>
+        </pattern>
+      </defs>
+      <rect width="1200" height="800" fill="url(#star8)"/>
+      <rect width="1200" height="800" fill="url(#arabesque)"/>
+      <!-- Grande étoile centrale subtile -->
+      <polygon points="600,30 640,140 750,160 665,240 690,350 600,300 510,350 535,240 450,160 560,140"
+               fill="none" stroke="rgba(70,130,180,0.15)" stroke-width="1.5"/>
+      <polygon points="600,80 625,150 695,165 640,215 650,285 600,255 550,285 560,215 505,165 575,150"
+               fill="none" stroke="rgba(70,130,180,0.1)" stroke-width="1"/>
+      <circle cx="600" cy="190" r="130" fill="none" stroke="rgba(70,130,180,0.06)" stroke-width="0.8"/>
+      <circle cx="600" cy="190" r="200" fill="none" stroke="rgba(70,130,180,0.04)" stroke-width="0.6"/>
+    </svg>
+  </div>
+
+  <!-- Conteneur de la conversation -->
+  <div class="chat" id="chat-container"></div>
+
+  <script>
+    const chat = document.getElementById('chat-container');
+    const whatsappNumber = '17208417226';
+    const whatsappMessage = encodeURIComponent("Hey, let's start over. ☕");
+
+    // === SYNTHÈSE AUDIO ===
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      return audioCtx;
+    }
+
+    function playPop() {
+      try {
+        const ctx = getAudioCtx();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, t);
+        osc.frequency.exponentialRampToValueAtTime(200, t + 0.1);
+        gain.gain.setValueAtTime(0.06, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.15);
+      } catch (e) {}
+    }
+
+    function playClick() {
+      try {
+        const ctx = getAudioCtx();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, t);
+        osc.frequency.exponentialRampToValueAtTime(400, t + 0.08);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.1);
+      } catch (e) {}
+    }
+
+    function playWhoosh() {
+      try {
+        const ctx = getAudioCtx();
+        const t = ctx.currentTime;
+        const bufferSize = ctx.sampleRate * 0.15;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize) * 0.06;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1000, t);
+        filter.frequency.exponentialRampToValueAtTime(200, t + 0.15);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start(t); noise.stop(t + 0.15);
+      } catch (e) {}
+    }
+
+    function playChime() {
+      try {
+        const ctx = getAudioCtx();
+        const t = ctx.currentTime;
+        [523, 659, 784].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t + i * 0.12);
+          gain.gain.setValueAtTime(0, t + i * 0.12);
+          gain.gain.linearRampToValueAtTime(0.06, t + i * 0.12 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.4);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t + i * 0.12); osc.stop(t + i * 0.12 + 0.4);
+        });
+      } catch (e) {}
+    }
+
+    function playTypeKey() {
+      try {
+        const ctx = getAudioCtx();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1200 + Math.random() * 400, t);
+        osc.frequency.exponentialRampToValueAtTime(400, t + 0.03);
+        gain.gain.setValueAtTime(0.02, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.04);
+      } catch (e) {}
+    }
+
+    // === PARTICULES DE FOND ===
+    function createParticle() {
+      const particle = document.createElement('div');
+      particle.className = 'particle';
+      const size = Math.random() * 3 + 1;
+      particle.style.width = size + 'px';
+      particle.style.height = size + 'px';
+      particle.style.background = `rgba(${70 + Math.random() * 60}, ${130 + Math.random() * 40}, ${180 + Math.random() * 40}, 0.7)`;
+      particle.style.left = Math.random() * 100 + '%';
+      particle.style.bottom = '-10px';
+      particle.style.animationDuration = (Math.random() * 8 + 8) + 's';
+      particle.style.animationDelay = Math.random() * 5 + 's';
+      document.body.appendChild(particle);
+      setTimeout(() => particle.remove(), 16000);
+    }
+
+    setInterval(createParticle, 600);
+    for (let i = 0; i < 20; i++) {
+      setTimeout(createParticle, i * 200);
+    }
+
+    // === FONCTIONS D'AFFICHAGE ===
+    function clearAll() {
+      chat.innerHTML = '';
+    }
+
+    // Effet machine à écrire : écrit lettre par lettre, puis efface lettre par lettre
+    function typewriterMessage(text, sender, onComplete, displayDuration = 3500) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message';
+      msgDiv.innerHTML = '<span class="typing-cursor"></span>';
+      chat.appendChild(msgDiv);
+      chat.scrollTop = chat.scrollHeight;
+
+      const textSpan = document.createElement('span');
+      textSpan.style.display = 'inline';
+      const cursor = msgDiv.querySelector('.typing-cursor');
+
+      let charIndex = 0;
+      const typeSpeed = 40; // ms par lettre
+
+      // Phase 1 : Écriture
+      function typeChar() {
+        if (charIndex < text.length) {
+          textSpan.textContent += text.charAt(charIndex);
+          msgDiv.insertBefore(textSpan, cursor);
+          charIndex++;
+          chat.scrollTop = chat.scrollHeight;
+          if (Math.random() < 0.3) playTypeKey();
+          setTimeout(typeChar, typeSpeed + Math.random() * 20);
+        } else {
+          // Phase 2 : Pause puis effacement
+          setTimeout(() => {
+            eraseText();
+          }, displayDuration);
+        }
+      }
+
+      // Phase 2 : Effacement
+      function eraseText() {
+        if (charIndex > 0) {
+          charIndex--;
+          textSpan.textContent = text.substring(0, charIndex);
+          chat.scrollTop = chat.scrollHeight;
+          if (Math.random() < 0.3) playTypeKey();
+          setTimeout(eraseText, 25 + Math.random() * 15);
+        } else {
+          // Terminé
+          msgDiv.style.opacity = '0';
+          msgDiv.style.transition = 'opacity 0.3s';
+          setTimeout(() => {
+            msgDiv.remove();
+            if (onComplete) onComplete();
+          }, 300);
+        }
+      }
+
+      typeChar();
+      return msgDiv;
+    }
+
+    function addMessageInstant(text, sender) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message';
+      msgDiv.innerHTML = text.replace(/\n/g, '<br>');
+      chat.appendChild(msgDiv);
+      chat.scrollTop = chat.scrollHeight;
+      playPop();
+      return msgDiv;
+    }
+
+    function addChoices(positiveLabel, positiveAction, negativeLabel, negativeAction) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'choices-wrapper';
+
+      const btnPos = document.createElement('button');
+      btnPos.className = 'btn-positive';
+      btnPos.textContent = positiveLabel;
+      btnPos.addEventListener('click', () => {
+        playClick();
+        clearAll();
+        positiveAction();
+      });
+
+      const btnNeg = document.createElement('button');
+      btnNeg.className = 'btn-negative';
+      btnNeg.textContent = negativeLabel;
+      let escapeCount = 0;
+      const maxEscapes = 3;
+
+      btnNeg.addEventListener('mouseenter', () => {
+        if (escapeCount < maxEscapes) {
+          playWhoosh();
+          const containerRect = chat.getBoundingClientRect();
+          const btnW = 140, btnH = 40;
+          const maxX = containerRect.width - btnW - 20;
+          const maxY = containerRect.height - btnH - 20;
+          btnNeg.style.position = 'absolute';
+          btnNeg.style.left = Math.max(10, Math.min(maxX, Math.random() * maxX)) + 'px';
+          btnNeg.style.top = Math.max(10, Math.min(maxY, Math.random() * maxY)) + 'px';
+          btnNeg.style.transition = 'all 0.12s ease-out';
+          escapeCount++;
+          if (escapeCount >= maxEscapes) {
+            setTimeout(() => {
+              btnNeg.classList.add('catchable');
+              btnNeg.style.position = 'relative';
+              btnNeg.style.left = 'auto';
+              btnNeg.style.top = 'auto';
+              btnNeg.style.transition = 'all 0.3s ease';
+              btnNeg.textContent = negativeLabel + ' (fine)';
+            }, 500);
+          }
+        }
+      });
+
+      btnNeg.addEventListener('click', (e) => {
+        if (escapeCount < maxEscapes) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+        playClick();
+        clearAll();
+        negativeAction();
+      });
+
+      wrapper.appendChild(btnPos);
+      wrapper.appendChild(btnNeg);
+      chat.appendChild(wrapper);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addFinalButtons(buttons) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'final-buttons-wrapper';
+      buttons.forEach(btnInfo => {
+        if (btnInfo.link) {
+          const link = document.createElement('a');
+          link.href = btnInfo.link;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'btn-final';
+          link.textContent = btnInfo.label;
+          link.addEventListener('click', () => playClick());
+          wrapper.appendChild(link);
+        } else {
+          const btn = document.createElement('button');
+          btn.className = 'btn-final';
+          btn.textContent = btnInfo.label;
+          btn.addEventListener('click', () => {
+            playClick();
+            btnInfo.action();
+          });
+          wrapper.appendChild(btn);
+        }
+      });
+      chat.appendChild(wrapper);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function showExitMessage(emoji, text) {
+      playChime();
+      const div = document.createElement('div');
+      div.className = 'exit-message';
+      div.innerHTML = `<div class="icon">${emoji}</div><div class="text">${text}</div>`;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    // === ÉTAPES ===
+
+    function start() {
+      addMessageInstant("Are you upset with me? 🥸", "from-me");
+      addChoices(
+        "Yes, a little...",
+        step2_yes,
+        "Not really",
+        () => showExitMessage('🤍', 'I understand.<br>Take all the time you need.<br>No hard feelings.')
+      );
+    }
+
+    function step2_yes() {
+      addMessageInstant("Would you give me one minute to explain? ⏳", "from-me");
+      addChoices(
+        "Okay, one minute",
+        step3,
+        "I'd rather not...",
+        () => showExitMessage('🖤', "I respect that.<br>Truly.<br>I won't push further.")
+      );
+    }
+
+    function step3() {
+      addMessageInstant("Can I tell you something before you decide? ❣️", "from-me");
+      addChoices(
+        "Yes, go ahead",
+        step4,
+        "Maybe another time",
+        () => showExitMessage('🌙', "Of course.<br>I'll be here when you're ready.<br>No rush.")
+      );
+    }
+
+    function step4() {
+      typewriterMessage("I moved to the U.S. recently. English isn't my first language. Sometimes I say things differently from what I truly mean. 💯", "from-me", () => {
+        typewriterMessage("Here's where the misunderstanding happened...", "from-me", () => {
+          typewriterMessage("In French, saying \"You're much nicer than I first thought\" is actually a compliment.", "from-me", () => {
+            typewriterMessage("It means: \"The more I got to know you, the more I realized how kind and genuine you are.\"", "from-me", () => {
+              typewriterMessage("When I translated it directly into English, it sounded much harsher than I ever intended.", "from-me", () => {
+                step5();
+              }, 4500);
+            }, 5000);
+          }, 5000);
+        }, 4000);
+      }, 4000);
+    }
+
+    function step5() {
+      addMessageInstant("What I really wanted to say... 💯", "from-me");
+      setTimeout(() => {
+        clearAll();
+        addMessageInstant("The more we talked, the more I appreciated your personality.", "from-me");
+        setTimeout(() => {
+          clearAll();
+          addMessageInstant("You turned out to be much kinder, warmer, and more genuine than my first impression.", "from-me");
+          setTimeout(() => {
+            clearAll();
+            addMessageInstant("If my words hurt you... I'm truly sorry. Hurting you was never my intention. ❣️", "from-me");
+            addChoices(
+              "I appreciate that",
+              step6,
+              "I need a moment...",
+              () => showExitMessage('🖤', "Take all the time you need.<br>I'll wait.<br>No pressure at all.")
+            );
+          }, 3500);
+        }, 3500);
+      }, 2500);
+    }
+
+    function step6() {
+      addMessageInstant("One last thing... Would you judge me by my intentions, rather than by my imperfect English? 🤍", "from-me");
+      addChoices(
+        "Yes, I will",
+        step7,
+        "I don't know...",
+        () => showExitMessage('🌹', "That's fair.<br>I just wanted you to know the truth.<br>Thank you for listening this far.")
+      );
+    }
+
+    function step7() {
+      addMessageInstant("Thank you. That means more than you know. 🌹", "from-me");
+      setTimeout(() => {
+        clearAll();
+        addMessageInstant("Thank you for listening. ❤️", "from-me");
+        setTimeout(() => {
+          clearAll();
+          addMessageInstant("I truly hope you'll remember what I meant... not just the words I chose.", "from-me");
+          addFinalButtons([
+            { label: "Let's start over", action: () => { clearAll(); addMessageInstant("Fresh start. ✨", "from-me"); } },
+            { label: "Coffee someday? ☕", link: `https://wa.me/${whatsappNumber}?text=${whatsappMessage}` }
+          ]);
+        }, 4000);
+      }, 3500);
+    }
+
+    // Lancement
+    start();
+  </script>
+</body>
+</html>
